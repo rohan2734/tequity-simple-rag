@@ -81,6 +81,7 @@ The repo ships with `sample_documents.md` — a set of 10 company policy documen
 1. Open [http://localhost:8000](http://localhost:8000)
 2. In the **Batch Ingest (JSON)** panel, paste the JSON array below and click **Ingest Batch**:
 
+
 ```json
 [
   {"id":"doc1","content":"# Leave Policy\n\nEmployees are entitled to 20 days of paid leave annually. Sick leave is capped at 10 days. Leave requests must be approved by managers."},
@@ -95,6 +96,10 @@ The repo ships with `sample_documents.md` — a set of 10 company policy documen
   {"id":"doc10","content":"# Data Privacy Policy\n\nEmployee data must be handled securely. Access is restricted to authorized personnel only."}
 ]
 ```
+
+After clicking **Ingest Batch** all 10 documents appear in the **Ingested Documents** list. The LLM section shows the model dropdown populated for the selected provider:
+
+![Ingested documents and LLM model dropdown](image-1.png)
 
 ### Ingest via curl
 
@@ -131,6 +136,10 @@ Once ingested, use the **Query** panel (or `POST /query`) to test with these que
 - What is the future plan for remote work?
 
 > Expected: the system replies with "insufficient information" for these — it will not hallucinate.
+
+Example response for a simple factual query — the answer cites the exact chunk ID it sourced from, with a full latency and token breakdown:
+
+![Query result with citation and latency](image.png)
 
 **Multi-hop reasoning**
 - What policies require manager approval?
