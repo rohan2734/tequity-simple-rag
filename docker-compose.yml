@@ -1,0 +1,36 @@
+services:
+  docqa:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+
+    volumes:
+      # ── Code lives here — edit locally, container sees changes instantly ──
+      - .:/app
+
+      # ── FAISS index + metadata survive container restarts ──
+      - docqa_data:/app/data
+
+    env_file:
+      - .env
+
+    environment:
+      # Override faiss/metadata paths to point at the persistent volume
+      - FAISS_INDEX_PATH=/app/data/index.faiss
+      - METADATA_PATH=/app/data/metadata.json
+
+    # Restart unless explicitly stopped
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  docqa_data:
+    driver: local

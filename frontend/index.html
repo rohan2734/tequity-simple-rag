@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocQA</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ═══ SIDEBAR: Config ═══════════════════════════════════════════════ -->
+  <aside class="sidebar">
+    <div class="logo">doc<span>qa</span></div>
+
+    <!-- Embedding -->
+    <div class="section">
+      <div class="section-header open" id="hdr_embed" onclick="toggleSection('hdr_embed')">
+        <h3>Embedding</h3><span class="chevron">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="form-group">
+          <label>Provider</label>
+          <select id="cfg_embedding_provider">
+            <option value="openai">OpenAI</option>
+            <option value="local">Local (SentenceTransformers)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Model</label>
+          <input type="text" id="cfg_embedding_model" />
+        </div>
+        <div class="form-group">
+          <label>Batch size</label>
+          <div class="slider-row">
+            <input type="range" id="cfg_embedding_batch_size" min="1" max="256" step="1"
+              oninput="syncSlider('cfg_embedding_batch_size')" />
+            <span class="slider-val" id="cfg_embedding_batch_size_val">64</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chunking -->
+    <div class="section">
+      <div class="section-header open" id="hdr_chunk" onclick="toggleSection('hdr_chunk')">
+        <h3>Chunking</h3><span class="chevron">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="form-group">
+          <label>Chunk size (tokens)</label>
+          <div class="slider-row">
+            <input type="range" id="cfg_chunk_size" min="50" max="2000" step="25"
+              oninput="syncSlider('cfg_chunk_size')" />
+            <span class="slider-val" id="cfg_chunk_size_val">500</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Overlap (tokens)</label>
+          <div class="slider-row">
+            <input type="range" id="cfg_chunk_overlap" min="0" max="400" step="10"
+              oninput="syncSlider('cfg_chunk_overlap')" />
+            <span class="slider-val" id="cfg_chunk_overlap_val">75</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Retrieval -->
+    <div class="section">
+      <div class="section-header open" id="hdr_ret" onclick="toggleSection('hdr_ret')">
+        <h3>Retrieval</h3><span class="chevron">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="form-group">
+          <label>Top-k candidates</label>
+          <div class="slider-row">
+            <input type="range" id="cfg_retrieval_top_k" min="1" max="100" step="1"
+              oninput="syncSlider('cfg_retrieval_top_k')" />
+            <span class="slider-val" id="cfg_retrieval_top_k_val">20</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Semantic weight</label>
+            <input type="number" id="cfg_semantic_weight" min="0" max="1" step="0.05" />
+          </div>
+          <div class="form-group">
+            <label>Keyword weight</label>
+            <input type="number" id="cfg_keyword_weight" min="0" max="1" step="0.05" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>RRF k constant</label>
+          <input type="number" id="cfg_rrf_k_constant" min="1" max="200" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Reranker -->
+    <div class="section">
+      <div class="section-header open" id="hdr_rer" onclick="toggleSection('hdr_rer')">
+        <h3>Reranker</h3><span class="chevron">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="toggle-row">
+          <label style="margin:0">Enable reranker</label>
+          <label class="toggle">
+            <input type="checkbox" id="cfg_reranker_enabled" />
+            <span class="toggle-track"></span>
+            <span class="toggle-thumb"></span>
+          </label>
+        </div>
+        <div class="form-group">
+          <label>Model</label>
+          <input type="text" id="cfg_reranker_model" />
+        </div>
+        <div class="form-group">
+          <label>Top-n output</label>
+          <div class="slider-row">
+            <input type="range" id="cfg_reranker_top_n" min="1" max="20" step="1"
+              oninput="syncSlider('cfg_reranker_top_n')" />
+            <span class="slider-val" id="cfg_reranker_top_n_val">5</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LLM -->
+    <div class="section">
+      <div class="section-header open" id="hdr_llm" onclick="toggleSection('hdr_llm')">
+        <h3>LLM</h3><span class="chevron">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="form-group">
+          <label>Provider</label>
+          <select id="cfg_llm_provider" onchange="updateLlmModels()">
+            <option value="anthropic">Anthropic</option>
+            <option value="openai">OpenAI</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Model</label>
+          <select id="cfg_llm_model"></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Max tokens</label>
+            <input type="number" id="cfg_llm_max_tokens" min="64" max="8192" />
+          </div>
+          <div class="form-group">
+            <label>Timeout (s)</label>
+            <input type="number" id="cfg_llm_timeout_sec" min="0.5" max="30" step="0.5" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Retries</label>
+          <input type="number" id="cfg_llm_retries" min="0" max="3" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Prompts -->
+    <div class="section">
+      <div class="section-header" id="hdr_prompt" onclick="toggleSection('hdr_prompt')">
+        <h3>Prompts</h3><span class="chevron">▾</span>
+      </div>
+      <div class="section-body hidden">
+        <div class="form-group">
+          <label>System prompt</label>
+          <textarea id="cfg_llm_system_prompt" rows="5"></textarea>
+        </div>
+        <div class="form-group">
+          <label>User prompt template (Jinja2)</label>
+          <textarea id="cfg_llm_user_prompt_template" rows="5"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-primary btn-full" onclick="saveConfig()">Save Config</button>
+  </aside>
+
+  <!-- ═══ MAIN ═══════════════════════════════════════════════════════════ -->
+  <main class="main">
+
+    <!-- ── Query panel ─────────────────────────────── -->
+    <div class="section">
+      <div class="section-header open" id="hdr_query" onclick="toggleSection('hdr_query')">
+        <h3>Query</h3><span class="chevron">▾</span>
+      </div>
+      <div class="section-body">
+        <div class="query-box">
+          <input
+            type="text"
+            id="question_input"
+            placeholder="Ask anything about your documents… (Enter to submit)"
+          />
+          <button class="btn-primary" id="query_btn" onclick="runQuery()">Ask</button>
+        </div>
+        <div id="answer_area"></div>
+      </div>
+    </div>
+
+    <!-- ── Ingest panel ────────────────────────────── -->
+    <div class="panel-grid">
+
+      <div class="section">
+        <div class="section-header open" id="hdr_ingest" onclick="toggleSection('hdr_ingest')">
+          <h3>Ingest Document</h3><span class="chevron">▾</span>
+        </div>
+        <div class="section-body">
+          <div class="form-group">
+            <label>Document ID</label>
+            <input type="text" id="doc_id" placeholder="e.g. doc1" />
+          </div>
+          <div class="form-group">
+            <label>Content</label>
+            <textarea id="doc_content" rows="6" placeholder="Paste document text here…"></textarea>
+          </div>
+          <button class="btn-primary btn-full" id="ingest_btn" onclick="ingestDocs()">
+            Ingest Document
+          </button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header open" id="hdr_batch" onclick="toggleSection('hdr_batch')">
+          <h3>Batch Ingest (JSON)</h3><span class="chevron">▾</span>
+        </div>
+        <div class="section-body">
+          <div class="form-group">
+            <label>JSON array: <code>[{"id":"…","content":"…"}]</code></label>
+            <textarea id="batch_json" rows="6"
+              placeholder='[{"id":"doc1","content":"..."},{"id":"doc2","content":"..."}]'></textarea>
+          </div>
+          <button class="btn-primary btn-full" id="batch_btn" onclick="ingestBatch()">
+            Ingest Batch
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── Ingested docs list ──────────────────────── -->
+    <div class="section">
+      <div class="section-header open" id="hdr_docs" onclick="toggleSection('hdr_docs')">
+        <h3>Ingested Documents</h3>
+        <span id="doc_count" class="badge badge-info">0 document(s)</span>
+      </div>
+      <div class="section-body">
+        <div class="doc-list" id="doc_list">
+          <div style="color:var(--text-muted);font-size:12px">No documents ingested yet.</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toast-container"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
